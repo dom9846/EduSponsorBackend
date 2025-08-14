@@ -13,8 +13,11 @@ public class Institution {
     @Id
     private String id;
 
-    private String name;
+    private String username;
     private String email;
-    private String contact;
+    private String password;
+    private String instituteName;
+    private String instituteId;
+    private String location;
     private boolean approved;
 }

@@ -13,8 +13,11 @@ public class Sponsor {
     @Id
     private String id;
 
-    private String name;
+    private String username;
+    private String password;
+    private String fullName;
     private String email;
-    private String organization;
+    private String incomeProofBaseSF;
+    private String location;
     private boolean approved;
 }

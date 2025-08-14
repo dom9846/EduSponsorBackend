@@ -15,7 +15,7 @@ public class AdminController {
 
     private final AdminService adminService;
 
-    @GetMapping("/pending/institutions")
+    @PostMapping("/pending/institutions")
     public List<Institution> getPendingInstitutions() {
         return adminService.getPendingInstitutions();
     }

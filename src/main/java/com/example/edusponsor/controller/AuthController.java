@@ -1,6 +1,8 @@
 package com.example.edusponsor.controller;
 
-import com.example.edusponsor.dto.*;
+import com.example.edusponsor.dto.login.LoginRequest;
+import com.example.edusponsor.dto.register.InstitutionRegister;
+import com.example.edusponsor.dto.register.SponsorRegister;
 import com.example.edusponsor.service.AuthService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -14,12 +16,12 @@ public class AuthController {
     private final AuthService authService;
 
     @PostMapping("/register/institution")
-    public ResponseEntity<?> registerInstitution(@RequestBody RegisterRequest request) {
+    public ResponseEntity<?> registerInstitution(@RequestBody InstitutionRegister request) {
         return authService.registerInstitution(request);
     }
 
     @PostMapping("/register/sponsor")
-    public ResponseEntity<?> registerSponsor(@RequestBody RegisterRequest request) {
+    public ResponseEntity<?> registerSponsor(@RequestBody SponsorRegister request) {
         return authService.registerSponsor(request);
     }
 
