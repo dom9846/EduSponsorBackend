@@ -1,13 +1,19 @@
 package com.example.edusponsor.service;
 
-import com.example.edusponsor.dto.*;
+import com.example.edusponsor.dto.common.ApiResponse;
+import com.example.edusponsor.dto.login.LoginRequest;
+import com.example.edusponsor.dto.login.LoginResponse;
+import com.example.edusponsor.dto.register.InstitutionRegister;
+import com.example.edusponsor.dto.register.SponsorRegister;
 import com.example.edusponsor.entity.*;
-import com.example.edusponsor.enums.UserRole;
 import com.example.edusponsor.repository.*;
 import com.example.edusponsor.security.JwtService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.*;
 import org.springframework.security.authentication.*;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
@@ -23,42 +29,113 @@ public class AuthService {
     private final SponsorRepository sponsorRepo;
     private final UserRepository userRepo;
 
-    public ResponseEntity<?> registerInstitution(RegisterRequest req) {
-        Institution institution = Institution.builder()
-                .name(req.getName())
-                .email(req.getEmail())
-                .contact(req.getContact())
-                .approved(false)
-                .build();
+    public ResponseEntity<?> registerInstitution(InstitutionRegister req) {
+        try{
+            Institution institution = Institution.builder()
+                    .username(req.getUsername())
+                    .password(req.getPassword())
+                    .email(req.getEmail())
+                    .instituteName(req.getInstituteName())
+                    .instituteId(req.getInstituteId())
+                    .location(req.getLocation())
+                    .approved(false)
+                    .build();
 
-        institution = institutionRepo.save(institution);
-        return ResponseEntity.ok("Institution registered. Awaiting admin approval. ID: " + institution.getId());
+            Institution institute=institutionRepo.findByUsername(req.getUsername())
+                    .orElse(null);
+            if (institute != null) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body(ApiResponse.warning(200, "User already exists"));
+            }
+            else{
+                institution = institutionRepo.save(institution);
+                return ResponseEntity.ok(ApiResponse.success(institution, "Successfully registered, now login!"));
+            }
+
+        } catch (DataIntegrityViolationException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(ApiResponse.error(404, "Some error occurred.Try Later!"));
+
+        } catch (Exception e) {
+            // A generic catch block for any other unexpected errors
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(ApiResponse.error(404, "Some error occurred.Try Later!"));
+        }
     }
 
-    public ResponseEntity<?> registerSponsor(RegisterRequest req) {
-        Sponsor sponsor = Sponsor.builder()
-                .name(req.getName())
-                .email(req.getEmail())
-                .organization(req.getOrganization())
-                .approved(false)
-                .build();
+    public ResponseEntity<?> registerSponsor(SponsorRegister req) {
+        try{
 
-        sponsor = sponsorRepo.save(sponsor);
-        return ResponseEntity.ok("Sponsor registered. Awaiting admin approval. ID: " + sponsor.getId());
+            Sponsor sponsor = Sponsor.builder()
+                    .username(req.getUsername())
+                    .password(req.getPassword())
+                    .fullName(req.getFullName())
+                    .email(req.getEmail())
+                    .incomeProofBaseSF(req.getIncomeProofBaseSF())
+                    .location(req.getLocation())
+                    .approved(false)
+                    .build();
+            Sponsor sponsorer = sponsorRepo.findByUsername(req.getUsername())
+                    .orElse(null);
+            if (sponsorer != null) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body(ApiResponse.warning(200, "User already exists"));
+            }
+            else{
+                sponsor = sponsorRepo.save(sponsor);
+                return ResponseEntity.ok(ApiResponse.success(sponsor, "Successfully registered, now login!"));
+            }
+
+        } catch (DataIntegrityViolationException e) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(ApiResponse.error(404, "Some error occurred.Try Later!"));
+
+        } catch (Exception e) {
+            // A generic catch block for any other unexpected errors
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(ApiResponse.error(404, "Some error occurred.Try Later!"));
+        }
     }
 
     public ResponseEntity<?> authenticateUser(LoginRequest loginRequest) {
-        authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(
-                        loginRequest.getUsername(),
-                        loginRequest.getPassword()
-                )
-        );
+        try {
+            // Try authenticating manually
+            authenticationManager.authenticate(
+                    new UsernamePasswordAuthenticationToken(
+                            loginRequest.getUsername(),
+                            loginRequest.getPassword()
+                    )
+            );
 
-        User user = userRepo.findByUsername(loginRequest.getUsername())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+            // Fetch user after successful authentication
+            User user = userRepo.findByUsername(loginRequest.getUsername())
+                    .orElse(null);
 
-        String token = jwtService.generateToken(user.getUsername(), user.getRole().name());
-        return ResponseEntity.ok(token);
+            if (user == null) {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body(ApiResponse.error(404, "User not found"));
+            }
+
+            String token = jwtService.generateToken(user.getUsername(), user.getRole().name());
+            LoginResponse loginResponse = new LoginResponse(token, user);
+
+            return ResponseEntity.ok(ApiResponse.success(loginResponse, "Successfully logged in!"));
+
+        } catch (BadCredentialsException e) {
+            // Wrong password or username
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(ApiResponse.error(401, "Invalid username or password"));
+
+        } catch (UsernameNotFoundException e) {
+            // User doesn't exist
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(ApiResponse.error(404, "User not found"));
+
+        } catch (AuthenticationException e) {
+            // Other authentication-related issues
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(ApiResponse.error(401, "Authentication failed"));
+        }
     }
+
 }

@@ -1,4 +1,4 @@
-package com.example.edusponsor.dto;
+package com.example.edusponsor.dto.login;
 
 import lombok.Data;
 
